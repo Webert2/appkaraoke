@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Videokê",
+  "short_name": "Videokê",
+  "description": "Karaokê com vídeos do YouTube, fila de cantores e nota pela afinação.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#4a0713",
+  "theme_color": "#4a0713",
+  "launch_handler": { "client_mode": "focus-existing" },
+  "share_target": { "action": "./", "method": "GET", "params": { "title": "title", "text": "text", "url": "url" } },
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,33 @@
+VIDEOKÊ: COMO COLOCAR NO CELULAR
+
+O app precisa estar em um endereço https. Aberto direto do arquivo, o YouTube
+e o microfone não funcionam.
+
+1. PUBLICAR (uma vez só), pelo GitHub Pages:
+   - Crie um repositório público em github.com
+   - Envie para a raiz dele todos os arquivos desta pasta (não a pasta em si)
+   - Em Settings > Pages, escolha a branch "main" e a pasta "/ (root)"
+   - Em alguns minutos o endereço https aparece nessa mesma tela
+   Qualquer outra hospedagem de site estático com https também serve.
+
+2. INSTALAR
+   - Abra o endereço no Chrome do Android
+   - Toque em "Instalar app", ou no menu do Chrome em "Adicionar à tela inicial"
+
+3. USAR
+   - Escreva quem vai cantar e procure a música no YouTube
+   - No YouTube, toque em Compartilhar e escolha Videokê (app instalado),
+     ou copie o link e toque em Colar
+   - Toque em Cantar e libere o microfone
+
+SOBRE A NOTA
+   O YouTube não fornece a melodia da música. A nota mede se a voz acerta notas
+   musicais, fica no tom, é firme e aparece ao longo da música. Ela não confirma
+   se aquela era a nota certa da canção.
+   Com caixa de som, o microfone também ouve a música. Fones com fio dão uma
+   nota mais justa.
+
+   Alguns vídeos não podem ser tocados fora do YouTube. Nesse caso o app avisa;
+   escolha outra versão.
+
+A fila e o placar ficam guardados só no seu aparelho.

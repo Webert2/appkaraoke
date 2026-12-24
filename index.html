@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#4a0713">
+<title>Videokê</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--fundo:#4a0713;--escuro:#2e030b;--cortina:#b3122d;--tinta:#fff4e8;--suave:#f3bdb6;--luz:#ffd23f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:500 17px/1.45 "Baloo 2",system-ui,sans-serif;overflow-x:clip}
+h1,h2,p,ol{margin:0}h1{font-size:28px;line-height:1.05;font-weight:800}h2{font-size:24px;line-height:1.1;font-weight:800}
+button,.botao{font:700 17px/1.1 "Baloo 2",system-ui,sans-serif;min-height:48px;padding:10px 18px;border:0;border-radius:12px;background:var(--cortina);color:var(--tinta);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+button.ouro{background:var(--luz);color:#2e030b}button.leve{background:none;box-shadow:inset 0 0 0 2px #a34350}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--luz);outline-offset:2px}
+input:not([type=range],[type=checkbox]){width:100%;min-height:48px;padding:8px 14px;font:500 17px/1.2 "Baloo 2",system-ui,sans-serif;color:var(--tinta);background:var(--escuro);border:2px solid #a34350;border-radius:12px}
+input::placeholder{color:#c98f8c}label{display:block;font-size:15px;color:var(--suave)}
+[hidden]{display:none!important}
+main{display:grid}.lado{padding:28px max(4vw,16px) 48px;display:grid;gap:36px;align-content:start}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);min-height:100%}.palco{position:sticky;top:0;height:100vh;overflow:auto}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.palco{padding:16px max(4vw,16px) 22px;background:repeating-linear-gradient(90deg,#8a0c21 0 14px,#b3122d 26px,#c9203c 34px,#a00f27 46px,#8a0c21 56px)}
+.topo{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.tela{position:relative;aspect-ratio:16/9;background:#160106;border-radius:10px;overflow:hidden;box-shadow:0 0 0 5px #2e030b,0 14px 0 -2px #5d0a19}
+.tela iframe,#yt{width:100%;height:100%;border:0;display:block}
+.vazio{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.3fr;align-items:center;background:#2e030b}
+.vazio svg{height:100%;width:100%}.vazio p{font:800 clamp(24px,5vw,44px)/1.05 "Baloo 2",sans-serif;padding-right:16px}
+.vez{margin:24px 0 14px;display:flex;gap:14px;align-items:end;justify-content:space-between}
+.vez strong{display:block;font-size:30px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}
+.vez span{display:block;font-size:16px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#parcial{flex:none;font-size:46px;line-height:.9;font-weight:800;color:var(--luz);font-variant-numeric:tabular-nums}
+.fita{background:#2e030b;border-radius:10px;position:relative;height:128px;overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+#dica{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px 20px;color:var(--suave);font-size:16px}
+.acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acoes .ouro{flex:1 1 150px}.acoes button.leve{background:#5d0a19;box-shadow:none}
+#aviso{margin-top:14px;padding:12px 16px;border-radius:10px;background:var(--tinta);color:#2e030b}
+</style>
+</head>
+<body>
+<main>
+<section class="palco" aria-label="Palco">
+  <div class="topo"><h1>Videokê</h1><button class="leve" id="instalar" style="background:#5d0a19;box-shadow:none" hidden>Instalar app</button></div>
+  <div class="tela">
+    <div id="yt"></div>
+    <div class="vazio" id="vazio">
+      <svg viewBox="0 0 200 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <path d="M60 0h70l60 220H0z" fill="#ffd23f" opacity=".16"/>
+        <ellipse cx="96" cy="207" rx="62" ry="10" fill="#ffd23f" opacity=".45"/>
+        <path d="M92 108h8v96h-8z" fill="#f3bdb6"/><path d="M96 108h4v96h-4z" fill="#b9747a"/>
+        <path d="M66 206q30-16 60 0z" fill="#f3bdb6"/>
+        <g transform="rotate(24 96 90)"><path d="M83 72h26l-6 62H89z" fill="#b3122d"/><path d="M98 72h11l-6 62h-6z" fill="#7d0b1f"/>
+        <circle cx="96" cy="50" r="25" fill="#fff4e8"/><path d="M104 26a25 25 0 0 1 0 48q12-24 0-48" fill="#dba9a3"/>
+        <path d="M73 42h46M71 52h50M75 62h42M86 27v46M96 25v50M106 27v46" stroke="#c98f8c" stroke-width="2"/>
+        <path d="M72 70h48v8H72z" fill="#ffd23f"/></g>
+      </svg>
+      <p>Quem canta primeiro?</p>
+    </div>
+  </div>
+  <div class="vez" id="vez" hidden><div><strong id="cantor"></strong><span id="musica"></span></div><div id="parcial" role="status" aria-label="Nota parcial"></div></div>
+  <div class="fita" id="fita" style="margin-top:22px"><canvas id="canvas"></canvas><div id="dica"></div></div>
+  <div class="acoes">
+    <button class="ouro" id="cantar">Cantar</button>
+    <button class="leve" id="encerrar" hidden>Encerrar e ver nota</button>
+    <button class="leve" id="pular">Passar a vez</button>
+    <button class="leve" id="testar">Testar microfone</button>
+  </div>
+  <div id="aviso" role="alert" hidden></div>
+</section>
+
+<div class="lado">
+<style>
+form{display:grid;gap:14px;margin-top:14px}.linha{display:flex;gap:8px}.linha input{flex:1}.linha>*{flex:none}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:2px solid #6d1522}
+.item b{display:block;font-size:20px;line-height:1.15;overflow-wrap:anywhere}.item small{display:block;font-size:15px;color:var(--suave);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item button{min-height:44px;width:44px;padding:0;background:none}.item svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.item em{font-style:normal;font-weight:800;font-size:32px;color:var(--luz)}
+ol{list-style:none;padding:0;margin-top:8px}.nada{color:var(--suave);margin-top:8px}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:10px}.cab button{min-height:44px;font-size:15px}
+.aj{display:grid;gap:18px;margin-top:14px}.aj label{color:var(--tinta);font-size:17px}.aj small{display:block;font-size:15px;color:var(--suave)}
+.marca{display:flex!important;gap:12px;align-items:start}.marca input{width:26px;height:26px;flex:none;accent-color:var(--luz)}input[type=range]{width:100%;height:44px;accent-color:var(--luz)}
+</style>
+<section>
+  <h2>Pôr na fila</h2>
+  <form id="form" autocomplete="off">
+    <div><label for="nome">Quem vai cantar</label><input id="nome" list="nomes" maxlength="40" placeholder="Nome ou dupla"><datalist id="nomes"></datalist></div>
+    <div><label for="busca">Procurar a música</label><div class="linha"><input id="busca" enterkeyhint="search" placeholder="Música ou artista"><a class="botao" id="buscar" style="background:var(--cortina)" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=karaoke">Abrir YouTube</a></div></div>
+    <div><label for="link">Link do vídeo</label><div class="linha"><input id="link" inputmode="url" placeholder="youtu.be/…"><button type="button" id="colar">Colar</button></div></div>
+    <button class="ouro">Pôr na fila</button>
+    <p id="erro" role="alert" style="color:var(--luz)" hidden></p>
+  </form>
+</section>
+<section><h2>Fila</h2><ol id="fila"></ol></section>
+<section><div class="cab"><h2>Placar</h2><button class="leve" id="limpar" hidden>Zerar</button></div><ol id="placar"></ol></section>
+<section>
+  <h2>Ajustes</h2>
+  <div class="aj">
+    <label class="marca"><input type="checkbox" id="fones"><span>Estou usando fones com fio<small>Dá a nota mais justa, porque o microfone não ouve a música.</small></span></label>
+    <label for="sens">Sensibilidade do microfone<input type="range" id="sens" min="1" max="10"><small>Aumente se a voz não aparece na fita; diminua se o barulho da sala aparece.</small></label>
+    <p style="font-size:15px;color:var(--suave)">A nota avalia se você acerta notas musicais, mantém o tom e sustenta a voz. O YouTube não fornece a melodia, então o app não sabe se era aquela a nota da música.</p>
+  </div>
+</section>
+</div>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:26px 22px;width:min(440px,calc(100vw - 32px));max-height:calc(100% - 24px);background:var(--luz);color:#2e030b;text-align:center}
+dialog::backdrop{background:#160106d9}#nota{font-size:120px;line-height:.95;font-weight:800}
+.barra{display:grid;grid-template-columns:100px 1fr 38px;gap:10px;align-items:center;text-align:left;font-size:16px;margin-top:8px}.barra i{height:14px;border-radius:7px;background:#e0ae12;overflow:hidden}.barra i u{display:block;height:100%;background:#b3122d}.barra b{text-align:right}
+dialog form{margin-top:20px}
+</style>
+<dialog id="resultado" aria-labelledby="rnome">
+  <h2 id="rnome"></h2><div id="nota"></div><p id="frase"></p><div id="partes" style="margin-top:14px"></div>
+  <form method="dialog"><button id="seguir" style="background:#2e030b"></button></form>
+</dialog>
+
+<script src="pitch.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id), CHAVE = 'videoke1';
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let S = { fila: [], placar: [], fones: false, sens: 5, nome: '' };
+try { S = { ...S, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; } catch {}
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} };
+
+let fase = 'parado';            // parado | cantando
+let player = null, pronto = false, naTela = null, tocando = false, tocado = 0, ultimo = 0;
+let leituras = [], ctx = null, stream = null, analisador = null, buf = null, relogio = 0, teste = false, trava = null;
+
+/* ---------- avisos e listas ---------- */
+const avisar = t => { $('aviso').textContent = t || ''; $('aviso').hidden = !t; };
+const icone = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+
+function desenhar() {
+  const cantando = fase === 'cantando', atual = S.fila[0];
+  $('fila').innerHTML = S.fila.map((x, i) => {
+    const preso = cantando && i === 0;
+    return `<li class="item"><div><b>${esc(x.nome)}</b><small>${esc(x.titulo)}</small></div><div>` +
+      (preso ? 'No palco' : (i > (cantando ? 1 : 0) ? `<button data-a="sobe" data-i="${i}" aria-label="Subir ${esc(x.nome)}">${icone('M12 19V5M6 11l6-6 6 6')}</button>` : '') +
+      `<button data-a="tira" data-i="${i}" aria-label="Remover ${esc(x.nome)}">${icone('M6 6l12 12M18 6L6 18')}</button>`) + '</div></li>';
+  }).join('') || '<li class="nada">Ninguém na fila ainda.</li>';
+  const top = [...S.placar].sort((a, b) => b.nota - a.nota);
+  $('placar').innerHTML = top.slice(0, 30).map(x => `<li class="item"><div><b>${esc(x.nome)}</b><small>${esc(x.titulo)}</small></div><em>${+x.nota}</em></li>`).join('') || '<li class="nada">As notas aparecem aqui depois de cada música.</li>';
+  $('limpar').hidden = !top.length;
+  $('nomes').innerHTML = [...new Set([...S.fila, ...S.placar].map(x => x.nome))].map(n => `<option value="${esc(n)}">`).join('');
+  $('vazio').hidden = !!atual; $('vez').hidden = !atual;
+  if (atual) { $('cantor').textContent = atual.nome; $('musica').textContent = atual.titulo; }
+  $('cantar').hidden = cantando; $('cantar').disabled = !atual;
+  $('encerrar').hidden = !cantando;
+  $('pular').hidden = cantando || S.fila.length < 2;
+  $('testar').hidden = cantando; $('testar').textContent = teste ? 'Parar teste' : 'Testar microfone';
+  if (!cantando) $('parcial').textContent = '';
+  $('dica').hidden = !!stream;
+  $('dica').textContent = cantando ? 'Sem microfone: esta música não vai ter nota.' : 'Sua voz aparece aqui enquanto você canta.';
+  preparar();
+}
+
+/* ---------- YouTube ---------- */
+const ERROS = { 2: 'O link deste vídeo não é válido.', 5: 'O YouTube não conseguiu tocar este vídeo aqui.', 100: 'Este vídeo foi removido ou é privado.', 101: 'O dono deste vídeo não deixa tocar fora do YouTube. Escolha outra versão.', 153: 'O YouTube só toca com o app publicado em um endereço https. Veja o arquivo LEIA-ME.' };
+ERROS[150] = ERROS[101];
+function preparar() {
+  const v = S.fila[0]?.video;
+  if (!v) { if (naTela && pronto) player.stopVideo(); naTela = null; return; }
+  if (v === naTela) return;
+  if (!player) {
+    if (!window.YT?.Player) return;
+    naTela = v;
+    player = new YT.Player('yt', { videoId: v, playerVars: { playsinline: 1, rel: 0 }, events: {
+      onReady: () => { pronto = true; if (S.fila[0] && S.fila[0].video !== naTela) { naTela = null; preparar(); } },
+      onStateChange: e => estado(e.data),
+      onError: e => { avisar(ERROS[e.data] || 'O YouTube não conseguiu tocar este vídeo.'); if (fase === 'cantando') parar(); }
+    } });
+  } else if (pronto) { naTela = v; player.cueVideoById(v); }
+}
+window.onYouTubeIframeAPIReady = preparar;
+const api = document.createElement('script');
+api.src = 'https://www.youtube.com/iframe_api';
+api.onerror = () => avisar('Não consegui carregar o YouTube. Confira a internet e abra o app de novo.');
+document.head.append(api);
+
+function estado(e) {
+  tocando = e === 1; ultimo = performance.now();
+  if (e === 1) {
+    const t = player.getVideoData?.().title, a = S.fila[0];
+    if (t && a && a.video === naTela && a.titulo !== t) { a.titulo = t; salvar(); desenhar(); }
+    if (fase === 'parado') comecar();
+  }
+  if (e === 0 && fase === 'cantando') encerrar();
+}
+
+/* ---------- microfone ---------- */
+async function abrirMic() {
+  if (stream) return true;
+  if (!navigator.mediaDevices?.getUserMedia) { avisar('O microfone só funciona com o app em um endereço https.'); return false; }
+  try {
+    ctx = ctx || new AudioContext(); ctx.resume();
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !S.fones, noiseSuppression: false, autoGainControl: false } });
+    analisador = ctx.createAnalyser(); analisador.fftSize = 2048; buf = new Float32Array(2048);
+    ctx.createMediaStreamSource(stream).connect(analisador);
+    leituras = []; relogio = setInterval(ouvir, 50); ultimo = performance.now();
+    return true;
+  } catch (e) {
+    fecharMic();
+    avisar(e.name === 'NotAllowedError' ? 'O microfone está bloqueado. Libere nas permissões do site no Chrome para ter nota.' : 'Não encontrei um microfone disponível.');
+    return false;
+  }
+}
+function fecharMic() {
+  clearInterval(relogio); stream?.getTracks().forEach(t => t.stop());
+  stream = null; analisador = null; teste = false;
+}
+const limiar = () => 0.04 * Math.pow(0.65, S.sens - 1);
+function ouvir() {
+  const agora = performance.now();
+  if (!teste && !tocando) { ultimo = agora; return; }
+  tocado += (agora - ultimo) / 1000; ultimo = agora;
+  analisador.getFloatTimeDomainData(buf);
+  leituras.push({ t: tocado, m: Voz.detectar(buf, ctx.sampleRate, limiar()) });
+  if (teste && leituras.length > 400) leituras.splice(0, 200);
+  if (!teste && leituras.length % 40 === 0) { const p = Voz.pontuar(leituras, tocado); if (p) $('parcial').textContent = p.nota; }
+  fita();
+}
+
+let centro = 57;
+function fita() {
+  const c = $('canvas'), r = devicePixelRatio || 1, L = c.clientWidth, A = c.clientHeight;
+  if (c.width !== Math.round(L * r)) { c.width = Math.round(L * r); c.height = Math.round(A * r); }
+  const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, L, A);
+  const JAN = 6, v = leituras.slice(-125), fim = tocado, com = v.filter(x => x.m != null);
+  if (com.length) { const s = com.slice(-30).map(x => x.m).sort((a, b) => a - b); centro += (s[s.length >> 1] - centro) * .12; }
+  const px = L - 74, y = m => A / 2 - (m - centro) * A / 15, x = t => px - (fim - t) / JAN * px;
+  g.strokeStyle = '#5d1420'; g.lineWidth = 1; g.beginPath();
+  for (let m = Math.ceil(centro - 8); m <= centro + 8; m++) { g.moveTo(0, y(m)); g.lineTo(px, y(m)); }
+  g.stroke(); g.lineCap = 'round'; g.lineWidth = 7;
+  for (let i = 1; i < v.length; i++) {
+    const a = v[i - 1], b = v[i];
+    if (a.m == null || b.m == null || Math.abs(a.m - b.m) > 2) continue;
+    g.strokeStyle = Math.abs(b.m - Math.round(b.m)) < .25 ? '#ffd23f' : '#e4566b';
+    g.beginPath(); g.moveTo(x(a.t), y(a.m)); g.lineTo(x(b.t), y(b.m)); g.stroke();
+  }
+  const u = v.slice(-4).filter(q => q.m != null).pop();
+  if (u) { g.fillStyle = '#fff4e8'; g.font = '800 26px "Baloo 2",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Voz.nome(u.m), px + 38, A / 2); }
+}
+const limparFita = () => { const c = $('canvas'); c.width = c.width; };
+
+/* ---------- a vez de cada um ---------- */
+async function comecar() {
+  if (fase !== 'parado' || !S.fila[0]) return;
+  if (!pronto) { avisar('O YouTube ainda está carregando. Tente de novo em instantes.'); return; }
+  fase = 'cantando'; avisar(); fecharMic(); limparFita(); tocado = 0; leituras = [];
+  desenhar();
+  const vez = S.fila[0];
+  await abrirMic();
+  if (fase !== 'cantando' || S.fila[0] !== vez) { fecharMic(); return; }
+  tocado = 0; desenhar();
+  if (!tocando) player.playVideo();
+  try { trava = await navigator.wakeLock?.request('screen'); } catch {}
+}
+function parar() { fase = 'parado'; tocando = false; fecharMic(); limparFita(); trava?.release?.(); trava = null; desenhar(); }
+function encerrar() {
+  if (fase !== 'cantando') return;
+  const tinhaMic = !!stream, p = tinhaMic ? Voz.pontuar(leituras, tocado) : null, x = S.fila.shift();
+  player.stopVideo?.();
+  if (p) S.placar.push({ nome: x.nome, titulo: x.titulo, nota: p.nota });
+  salvar(); parar();
+  $('rnome').textContent = x.nome; $('nota').textContent = p ? p.nota : '–';
+  $('frase').textContent = !p ? (tinhaMic ? 'Ouvi pouca voz para dar uma nota.' : 'Sem microfone, sem nota desta vez.')
+    : p.nota >= 90 ? 'Casa de pé!' : p.nota >= 75 ? 'Mandou muito bem.' : p.nota >= 55 ? 'Boa! Dá para arriscar outra.' : 'Valeu a coragem. A próxima sai melhor.';
+  $('partes').innerHTML = p ? [['Afinação', p.afinacao], ['Tom', p.tom], ['Firmeza', p.firmeza], ['Presença', p.presenca]].map(([n, v]) => `<div class="barra"><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b></div>`).join('') : '';
+  $('seguir').textContent = S.fila[0] ? 'Chamar ' + S.fila[0].nome : 'Voltar ao palco';
+  $('resultado').showModal();
+}
+
+/* ---------- pôr na fila ---------- */
+const erro = t => { $('erro').textContent = t || ''; $('erro').hidden = !t; };
+async function titulo(x) {
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + x.video));
+    const j = await r.json(); if (j.title) { x.titulo = j.title; salvar(); desenhar(); }
+  } catch {}
+}
+$('form').onsubmit = e => {
+  e.preventDefault();
+  const nome = $('nome').value.trim(), video = Voz.idVideo($('link').value);
+  if (!nome) { erro('Diga quem vai cantar.'); $('nome').focus(); return; }
+  if (!video) { erro('Cole o link de um vídeo do YouTube.'); $('link').focus(); return; }
+  const x = { nome, video, titulo: $('busca').value.trim() || 'Vídeo do YouTube' };
+  S.fila.push(x); S.nome = ''; salvar(); erro(); avisar();
+  $('nome').value = $('link').value = $('busca').value = ''; linkBusca(); desenhar(); titulo(x);
+};
+const linkBusca = () => $('buscar').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(($('busca').value.trim() + ' karaoke').trim());
+$('busca').oninput = linkBusca;
+$('busca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('buscar').click(); } };
+$('nome').value = S.nome; $('nome').oninput = () => { S.nome = $('nome').value; salvar(); };
+$('colar').onclick = async () => {
+  try { $('link').value = await navigator.clipboard.readText(); erro(Voz.idVideo($('link').value) ? '' : 'O que foi copiado não é um link do YouTube.'); }
+  catch { erro('Toque e segure no campo do link para colar.'); $('link').focus(); }
+};
+$('fila').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +b.dataset.i;
+  if (b.dataset.a === 'tira') S.fila.splice(i, 1); else S.fila.splice(i - 1, 0, S.fila.splice(i, 1)[0]);
+  avisar(); salvar(); desenhar();
+};
+let certeza = 0;
+$('limpar').onclick = () => {
+  if (Date.now() - certeza > 4000) { certeza = Date.now(); $('limpar').textContent = 'Zerar mesmo?'; setTimeout(() => $('limpar').textContent = 'Zerar', 4000); return; }
+  certeza = 0; S.placar = []; $('limpar').textContent = 'Zerar'; salvar(); desenhar();
+};
+$('cantar').onclick = comecar; $('encerrar').onclick = encerrar;
+$('pular').onclick = () => { S.fila.push(S.fila.shift()); avisar(); salvar(); desenhar(); };
+$('testar').onclick = async () => {
+  if (teste) { fecharMic(); limparFita(); } else { avisar(); tocado = 0; teste = await abrirMic(); }
+  desenhar();
+};
+$('fones').checked = S.fones; $('fones').onchange = () => { S.fones = $('fones').checked; salvar(); };
+$('sens').value = S.sens; $('sens').oninput = () => { S.sens = +$('sens').value; salvar(); };
+
+/* ---------- link vindo do botão Compartilhar do YouTube ---------- */
+function receber(url) {
+  const q = new URL(url).searchParams, v = ['url', 'text', 'title'].map(k => q.get(k)).find(s => s && Voz.idVideo((/https?:\S+/.exec(s) || [s])[0]));
+  if (!v) return;
+  $('link').value = (/https?:\S+/.exec(v) || [v])[0]; erro();
+  $('form').scrollIntoView({ block: 'center' }); if (!$('nome').value) $('nome').focus();
+}
+const inicial = location.href;
+if (location.search) { receber(inicial); history.replaceState(null, '', location.pathname); }
+window.launchQueue?.setConsumer(p => { if (p.targetURL && p.targetURL !== inicial) receber(p.targetURL); });
+
+let convite = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); convite = e; $('instalar').hidden = false; });
+$('instalar').onclick = async () => { await convite?.prompt(); convite = null; $('instalar').hidden = true; };
+addEventListener('appinstalled', () => $('instalar').hidden = true);
+desenhar();
+}
+</script>
+</body>
+</html>
