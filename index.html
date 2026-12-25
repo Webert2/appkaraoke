@@ -41,6 +41,9 @@ main{display:grid}.lado{padding:28px max(4vw,16px) 48px;display:grid;gap:36px;al
 canvas{width:100%;height:100%;display:block}
 #dica{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px 20px;color:var(--suave);font-size:16px}
 .acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.acoes .ouro{flex:1 1 150px}.acoes button.leve{background:#5d0a19;box-shadow:none}
+#segure{width:100%;min-height:128px;margin-top:14px;font-size:24px;background:var(--tinta);color:#2e030b;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}#segure.on{background:var(--luz)}
+#ref{margin-top:14px;padding:14px 16px;border-radius:10px;background:#5d0a19}#ref p{font-size:16px;line-height:1.35}#ref .linha{display:flex;gap:8px;margin-top:10px}#ref button{background:var(--cortina);box-shadow:none;min-height:44px;font-size:16px}
+#troca{margin-top:22px;padding:16px;border-radius:12px;background:var(--tinta);color:#2e030b}#troca p{font-size:18px;line-height:1.3}#troca .botao{background:var(--luz);color:#2e030b}
 #aviso{margin-top:14px;padding:12px 16px;border-radius:10px;background:var(--tinta);color:#2e030b}
 </style>
 </head>
@@ -65,13 +68,22 @@ canvas{width:100%;height:100%;display:block}
     </div>
   </div>
   <div class="vez" id="vez" hidden><div><strong id="cantor"></strong><span id="musica"></span></div><div id="parcial" role="status" aria-label="Nota parcial"></div></div>
+  <form id="troca" hidden>
+    <p id="motivo"></p>
+    <a class="botao" id="outra" target="_blank" rel="noopener">Procurar outra versão</a>
+    <div class="linha"><input id="novo" inputmode="url" aria-label="Link da outra versão" placeholder="Link da outra versão"><button id="trocar">Trocar</button></div>
+  </form>
   <div class="fita" id="fita" style="margin-top:22px"><canvas id="canvas"></canvas><div id="dica"></div></div>
+  <button id="segure" hidden>Segure enquanto for para cantar</button>
   <div class="acoes">
     <button class="ouro" id="cantar">Cantar</button>
     <button class="leve" id="encerrar" hidden>Encerrar e ver nota</button>
+    <button class="ouro" id="salvarTempos" hidden>Salvar tempos</button>
+    <button class="leve" id="cancelar" hidden>Cancelar</button>
     <button class="leve" id="pular">Passar a vez</button>
     <button class="leve" id="testar">Testar microfone</button>
   </div>
+  <div id="ref" hidden><p id="refTexto"></p><div class="linha"><button class="leve" id="marcar">Marcar tempos</button><button class="leve" id="apagar" hidden>Apagar</button></div></div>
   <div id="aviso" role="alert" hidden></div>
 </section>
 
@@ -102,9 +114,9 @@ ol{list-style:none;padding:0;margin-top:8px}.nada{color:var(--suave);margin-top:
 <section>
   <h2>Ajustes</h2>
   <div class="aj">
-    <label class="marca"><input type="checkbox" id="fones"><span>Estou usando fones com fio<small>Dá a nota mais justa, porque o microfone não ouve a música.</small></span></label>
+    <label class="marca"><input type="checkbox" id="fones"><span>Estou usando fones com fio<small>A nota fica mais justa, porque o microfone não ouve a música.</small></span></label>
     <label for="sens">Sensibilidade do microfone<input type="range" id="sens" min="1" max="10"><small>Aumente se a voz não aparece na fita; diminua se o barulho da sala aparece.</small></label>
-    <p style="font-size:15px;color:var(--suave)">A nota avalia se você acerta notas musicais, mantém o tom e sustenta a voz. O YouTube não fornece a melodia, então o app não sabe se era aquela a nota da música.</p>
+    <p style="font-size:15px;color:var(--suave)">A nota avalia só o tempo: se você entra na hora certa e se as sílabas seguem um ritmo constante. Desafinar não tira ponto.</p>
   </div>
 </section>
 </div>
@@ -117,29 +129,32 @@ dialog::backdrop{background:#160106d9}#nota{font-size:120px;line-height:.95;font
 dialog form{margin-top:20px}
 </style>
 <dialog id="resultado" aria-labelledby="rnome">
-  <h2 id="rnome"></h2><div id="nota"></div><p id="frase"></p><div id="partes" style="margin-top:14px"></div>
+  <h2 id="rnome"></h2><div id="nota"></div><p id="frase"></p><div id="partes" style="margin-top:14px"></div><p id="detalhe" style="margin-top:12px;font-size:16px"></p>
   <form method="dialog"><button id="seguir" style="background:#2e030b"></button></form>
 </dialog>
 
-<script src="pitch.js"></script>
+<script src="ritmo.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id), CHAVE = 'videoke1';
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let S = { fila: [], placar: [], fones: false, sens: 5, nome: '' };
 try { S = { ...S, ...JSON.parse(localStorage.getItem(CHAVE) || '{}') }; } catch {}
+if (S.v !== 2) { S.v = 2; S.placar = []; }      // notas antigas eram de afinação
+S.refs = S.refs || {};
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch {} };
 
-let fase = 'parado';            // parado | cantando
-let player = null, pronto = false, naTela = null, tocando = false, tocado = 0, ultimo = 0;
-let leituras = [], ctx = null, stream = null, analisador = null, buf = null, relogio = 0, teste = false, trava = null;
+let fase = 'parado';            // parado | cantando | marcando
+let player = null, pronto = false, naTela = null, tocando = false, comecou = false;
+let ctx = null, stream = null, analisador = null, ouvido = null, buf = null, lido = 0, relogio = 0, teste = false, trava = null;
 
 /* ---------- avisos e listas ---------- */
+const falhas = {};               // vídeo -> motivo de não tocar aqui
 const avisar = t => { $('aviso').textContent = t || ''; $('aviso').hidden = !t; };
 const icone = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 
 function desenhar() {
-  const cantando = fase === 'cantando', atual = S.fila[0];
+  const cantando = fase !== 'parado', marcando = fase === 'marcando', atual = S.fila[0];
   $('fila').innerHTML = S.fila.map((x, i) => {
     const preso = cantando && i === 0;
     return `<li class="item"><div><b>${esc(x.nome)}</b><small>${esc(x.titulo)}</small></div><div>` +
@@ -152,18 +167,35 @@ function desenhar() {
   $('nomes').innerHTML = [...new Set([...S.fila, ...S.placar].map(x => x.nome))].map(n => `<option value="${esc(n)}">`).join('');
   $('vazio').hidden = !!atual; $('vez').hidden = !atual;
   if (atual) { $('cantor').textContent = atual.nome; $('musica').textContent = atual.titulo; }
-  $('cantar').hidden = cantando; $('cantar').disabled = !atual;
-  $('encerrar').hidden = !cantando;
+  const falha = atual && falhas[atual.video];
+  $('troca').hidden = !falha; $('fita').hidden = !!falha && !cantando;
+  if (falha) {
+    $('motivo').textContent = falha;
+    $('outra').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(((atual.busca || '') + ' karaoke').trim());
+  }
+  $('cantar').hidden = cantando || !!falha; $('cantar').disabled = !atual;
+  $('encerrar').hidden = fase !== 'cantando';
+  $('segure').hidden = $('salvarTempos').hidden = $('cancelar').hidden = !marcando;
+  $('ref').hidden = cantando || !atual || !!falha;
+  if (atual) {
+    const q = S.refs[atual.video], b = busca[atual.video];
+    $('refTexto').textContent = q?.tipo === 'mao' ? `Entradas marcadas à mão: ${q.seg.length}.`
+      : q ? `Entradas tiradas da letra de “${q.nome}”. Se não for esta música, marque os tempos.`
+      : b === 'procurando' ? 'Procurando os tempos da letra…'
+      : 'Não achei os tempos desta letra. Sem eles, a nota usa só o ritmo. Para avaliar as entradas, marque os tempos uma vez.';
+    $('marcar').textContent = q?.tipo === 'mao' ? 'Marcar de novo' : 'Marcar tempos';
+    $('apagar').hidden = !q; $('apagar').textContent = q?.tipo === 'mao' ? 'Apagar' : 'Não usar esta letra';
+  }
   $('pular').hidden = cantando || S.fila.length < 2;
-  $('testar').hidden = cantando; $('testar').textContent = teste ? 'Parar teste' : 'Testar microfone';
+  $('testar').hidden = cantando || !!falha; $('testar').textContent = teste ? 'Parar teste' : 'Testar microfone';
   if (!cantando) $('parcial').textContent = '';
-  $('dica').hidden = !!stream;
+  $('dica').hidden = !!stream || marcando;
   $('dica').textContent = cantando ? 'Sem microfone: esta música não vai ter nota.' : 'Sua voz aparece aqui enquanto você canta.';
-  preparar();
+  preparar(); if (atual) buscarTempos(atual);
 }
 
 /* ---------- YouTube ---------- */
-const ERROS = { 2: 'O link deste vídeo não é válido.', 5: 'O YouTube não conseguiu tocar este vídeo aqui.', 100: 'Este vídeo foi removido ou é privado.', 101: 'O dono deste vídeo não deixa tocar fora do YouTube. Escolha outra versão.', 153: 'O YouTube só toca com o app publicado em um endereço https. Veja o arquivo LEIA-ME.' };
+const ERROS = { 2: 'O link deste vídeo não é válido.', 5: 'O YouTube não conseguiu tocar este vídeo aqui.', 100: 'Este vídeo foi removido ou é privado.', 101: 'O dono deste vídeo não deixa tocar fora do YouTube. Escolha outra versão: a vez continua sendo sua.', 153: 'O YouTube só toca com o app publicado em um endereço https. Veja o arquivo LEIA-ME.' };
 ERROS[150] = ERROS[101];
 function preparar() {
   const v = S.fila[0]?.video;
@@ -175,7 +207,7 @@ function preparar() {
     player = new YT.Player('yt', { videoId: v, playerVars: { playsinline: 1, rel: 0 }, events: {
       onReady: () => { pronto = true; if (S.fila[0] && S.fila[0].video !== naTela) { naTela = null; preparar(); } },
       onStateChange: e => estado(e.data),
-      onError: e => { avisar(ERROS[e.data] || 'O YouTube não conseguiu tocar este vídeo.'); if (fase === 'cantando') parar(); }
+      onError: e => falhou(naTela, ERROS[e.data] || 'O YouTube não conseguiu tocar este vídeo.')
     } });
   } else if (pronto) { naTela = v; player.cueVideoById(v); }
 }
@@ -185,15 +217,88 @@ api.src = 'https://www.youtube.com/iframe_api';
 api.onerror = () => avisar('Não consegui carregar o YouTube. Confira a internet e abra o app de novo.');
 document.head.append(api);
 
+function falhou(v, motivo) {
+  falhas[v] = motivo; avisar();
+  if (fase !== 'parado' && S.fila[0]?.video === v) parar(); else desenhar();
+}
 function estado(e) {
-  tocando = e === 1; ultimo = performance.now();
+  if (e === 1 || e === 3) { clearTimeout(espera); if (falhas[naTela]) { delete falhas[naTela]; desenhar(); } }
+  tocando = e === 1; desvios = [];
   if (e === 1) {
+    comecou = true;
     const t = player.getVideoData?.().title, a = S.fila[0];
-    if (t && a && a.video === naTela && a.titulo !== t) { a.titulo = t; salvar(); desenhar(); }
+    if (t && a && a.video === naTela && a.titulo !== t) { a.titulo = t; delete busca[a.video]; salvar(); desenhar(); }
     if (fase === 'parado') comecar();
   }
-  if (e === 0 && fase === 'cantando') encerrar();
+  if (e !== 1) soltar();
+  if (e === 0) { if (fase === 'cantando') encerrar(); else if (fase === 'marcando') guardarTempos(); }
 }
+
+// O YouTube só informa o tempo de vez em quando; entre um aviso e outro, segue o relógio do celular.
+let desvios = [], ultimoTempo = -1;
+function tempo() {
+  const n = performance.now() / 1000;
+  if (teste) return n;
+  const v = player?.getCurrentTime?.() || 0;
+  if (v !== ultimoTempo || !desvios.length) {
+    ultimoTempo = v;
+    if (desvios.length && Math.abs(v - n - Ritmo.mediana(desvios)) > .6) desvios = [];
+    desvios.push(v - n); if (desvios.length > 9) desvios.shift();
+  }
+  return n + Ritmo.mediana(desvios);
+}
+
+/* ---------- tempos da música ---------- */
+const busca = {};                // vídeo -> procurando | nada
+async function buscarTempos(x) {
+  if (S.refs[x.video] || busca[x.video]) return;
+  const termos = [...new Set([x.titulo, x.busca].map(Ritmo.limparTitulo))].filter(t => t && t !== 'Vídeo do YouTube');
+  if (!termos.length) return;
+  busca[x.video] = 'procurando';
+  if (S.fila[0] === x) desenhar();
+  for (const q of termos) {
+    try {
+      const r = await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(q)), v = r.ok ? await r.json() : [];
+      const dur = naTela === x.video && player?.getDuration?.() || 0;
+      const c = v.map((m, i) => ({ nome: [m.trackName, m.artistName].filter(Boolean).join(', '), ini: Ritmo.temposLRC(m.syncedLyrics), p: i + (dur ? Math.abs(m.duration - dur) / 10 : 0) })).filter(m => m.ini.length >= 8).sort((a, b) => a.p - b.p)[0];
+      if (c && !S.refs[x.video]) { S.refs[x.video] = { tipo: 'letra', nome: c.nome, ini: c.ini, offs: [] }; salvar(); }
+      if (S.refs[x.video]) break;
+    } catch {}
+  }
+  busca[x.video] = 'nada'; desenhar();
+}
+// Só confia na posição da letra depois de três apresentações; antes, cada uma acha a sua.
+function referencia(v, guia) {
+  const q = S.refs[v]; if (!q) return null;
+  return q.tipo === 'mao' ? q : { tipo: 'letra', ini: q.ini, off: q.offs.length >= (guia ? 1 : 3) ? Ritmo.mediana(q.offs) : null };
+}
+// Barras que passam na fita: o que falta cantar.
+let guia = [];
+function montarGuia() {
+  const q = referencia(S.fila[0].video, true);
+  guia = !q ? [] : q.seg || (q.off == null ? [] : q.ini.map((t, i) => [t + q.off, Math.min(t + 2.2, (q.ini[i + 1] ?? 1e9) - .2) + q.off]));
+}
+
+let marcas = [], desde = null;
+const apertar = () => { if (fase === 'marcando' && tocando && desde == null) { desde = tempo(); $('segure').classList.add('on'); } };
+function soltar() {
+  if (desde != null) { const t = tempo(); if (t - desde > .1) marcas.push([+desde.toFixed(2), +t.toFixed(2)]); }
+  desde = null; $('segure').classList.remove('on');
+  $('salvarTempos').textContent = marcas.length ? `Salvar tempos (${marcas.length})` : 'Salvar tempos';
+}
+async function marcar() {
+  if (fase !== 'parado' || !S.fila[0]) return;
+  if (!pronto) { avisar('O YouTube ainda está carregando. Tente de novo em instantes.'); return; }
+  fecharMic(); avisar(); marcas = []; desde = null; comecou = false; quadros = []; fase = 'marcando'; guia = []; soltar(); desenhar();
+  tocar(S.fila[0]); relogio = setInterval(fita, 33);
+}
+function guardarTempos() {
+  soltar();
+  if (marcas.length < 3) { avisar('Marque pelo menos três trechos para salvar.'); if (!tocando) sairMarcacao(); return; }
+  S.refs[S.fila[0].video] = { tipo: 'mao', seg: marcas.sort((a, b) => a[0] - b[0]) };
+  salvar(); sairMarcacao();
+}
+function sairMarcacao() { player.stopVideo?.(); clearInterval(relogio); parar(); }
 
 /* ---------- microfone ---------- */
 async function abrirMic() {
@@ -202,9 +307,9 @@ async function abrirMic() {
   try {
     ctx = ctx || new AudioContext(); ctx.resume();
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !S.fones, noiseSuppression: false, autoGainControl: false } });
-    analisador = ctx.createAnalyser(); analisador.fftSize = 2048; buf = new Float32Array(2048);
+    analisador = ctx.createAnalyser(); analisador.fftSize = 8192; buf = new Float32Array(8192);
     ctx.createMediaStreamSource(stream).connect(analisador);
-    leituras = []; relogio = setInterval(ouvir, 50); ultimo = performance.now();
+    ouvido = new Ritmo.Ouvido(ctx.sampleRate); quadros = []; lido = ctx.currentTime; relogio = setInterval(ouvir, 33);
     return true;
   } catch (e) {
     fecharMic();
@@ -218,35 +323,51 @@ function fecharMic() {
 }
 const limiar = () => 0.04 * Math.pow(0.65, S.sens - 1);
 function ouvir() {
-  const agora = performance.now();
-  if (!teste && !tocando) { ultimo = agora; return; }
-  tocado += (agora - ultimo) / 1000; ultimo = agora;
-  analisador.getFloatTimeDomainData(buf);
-  leituras.push({ t: tocado, m: Voz.detectar(buf, ctx.sampleRate, limiar()) });
-  if (teste && leituras.length > 400) leituras.splice(0, 200);
-  if (!teste && leituras.length % 40 === 0) { const p = Voz.pontuar(leituras, tocado); if (p) $('parcial').textContent = p.nota; }
+  const agora = ctx.currentTime, novas = (agora - lido) * ctx.sampleRate;
+  if (!teste && !tocando) { lido = agora; return; }
+  if (novas < ctx.sampleRate * .02) return;
+  lido = agora; analisador.getFloatTimeDomainData(buf);
+  quadros.push(...ouvido.ouvir(buf, novas, tempo(), limiar()));
+  if (teste && quadros.length > 3000) quadros.splice(0, 1500);
+  if (!teste) {
+    julgar();
+    if (performance.now() - parcialEm > 4000) {
+      parcialEm = performance.now();
+      const p = Ritmo.avaliar(quadros, referencia(S.fila[0].video)); if (p) $('parcial').textContent = p.nota;
+    }
+  }
   fita();
 }
+// Palavra na hora em que a frase começa.
+let julgada = -9, palavra = null;
+function julgar() {
+  if (!guia.length) return;
+  const f = Ritmo.frases(quadros.slice(-300)).pop();
+  if (!f || f[0] <= julgada + .3 || f[0] < quadros[Math.max(0, quadros.length - 300)].t + .3) return;
+  julgada = f[0];
+  const d = f[0] - Ritmo.perto(guia.map(x => x[0]), f[0]);
+  palavra = Math.abs(d) > 1.2 ? null : { t: f[0], s: Math.abs(d) <= .3 ? 'No tempo' : d < 0 ? 'Cedo' : 'Tarde' };
+}
 
-let centro = 57;
+let espera = 0, quadros = [], parcialEm = 0;
 function fita() {
   const c = $('canvas'), r = devicePixelRatio || 1, L = c.clientWidth, A = c.clientHeight;
   if (c.width !== Math.round(L * r)) { c.width = Math.round(L * r); c.height = Math.round(A * r); }
   const g = c.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, L, A);
-  const JAN = 6, v = leituras.slice(-125), fim = tocado, com = v.filter(x => x.m != null);
-  if (com.length) { const s = com.slice(-30).map(x => x.m).sort((a, b) => a - b); centro += (s[s.length >> 1] - centro) * .12; }
-  const px = L - 74, y = m => A / 2 - (m - centro) * A / 15, x = t => px - (fim - t) / JAN * px;
-  g.strokeStyle = '#5d1420'; g.lineWidth = 1; g.beginPath();
-  for (let m = Math.ceil(centro - 8); m <= centro + 8; m++) { g.moveTo(0, y(m)); g.lineTo(px, y(m)); }
-  g.stroke(); g.lineCap = 'round'; g.lineWidth = 7;
-  for (let i = 1; i < v.length; i++) {
-    const a = v[i - 1], b = v[i];
-    if (a.m == null || b.m == null || Math.abs(a.m - b.m) > 2) continue;
-    g.strokeStyle = Math.abs(b.m - Math.round(b.m)) < .25 ? '#ffd23f' : '#e4566b';
-    g.beginPath(); g.moveTo(x(a.t), y(a.m)); g.lineTo(x(b.t), y(b.m)); g.stroke();
+  const marca = fase === 'marcando', t = tempo(), futuro = marca || !guia.length ? .3 : 3.5, X = L / (3 + futuro), x = v => (v - t + 3) * X;
+  const barra = (a, b, y, h, cor) => { if (x(b) < 0 || x(a) > L) return; g.fillStyle = cor; g.beginPath(); g.roundRect(x(a), y, Math.max(5, x(b) - x(a)), h, 7); g.fill(); };
+  const escrever = (s, y, cor) => { g.fillStyle = cor; g.font = '700 15px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'left'; g.fillText(s, 10, y); };
+  if (marca) {
+    escrever('Trechos marcados', 22, '#f3bdb6');
+    for (const m of marcas) barra(m[0], m[1], 44, 44, '#ffd23f');
+    if (desde != null) barra(desde, t, 44, 44, '#ffd23f');
+  } else {
+    if (guia.length) { escrever('Hora de cantar', 18, '#f3bdb6'); for (const s of guia) barra(s[0], s[1], 26, 26, '#a34350'); }
+    escrever('Sua voz', guia.length ? 74 : 40, '#f3bdb6');
+    for (const f of Ritmo.frases(quadros.slice(-330))) barra(f[0], f[1], guia.length ? 82 : 50, 26, guia.length && !guia.some(s => f[0] < s[1] + .3 && f[1] > s[0] - .3) ? '#e4566b' : '#ffd23f');
+    if (palavra && t - palavra.t < 1.6) { g.fillStyle = '#fff4e8'; g.font = '800 26px "Baloo 2",system-ui,sans-serif'; g.textAlign = 'right'; g.fillText(palavra.s, L - 12, 106); }
   }
-  const u = v.slice(-4).filter(q => q.m != null).pop();
-  if (u) { g.fillStyle = '#fff4e8'; g.font = '800 26px "Baloo 2",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(Voz.nome(u.m), px + 38, A / 2); }
+  g.fillStyle = '#fff4e8'; g.fillRect(x(t) - 1.5, 0, 3, A);
 }
 const limparFita = () => { const c = $('canvas'); c.width = c.width; };
 
@@ -254,26 +375,34 @@ const limparFita = () => { const c = $('canvas'); c.width = c.width; };
 async function comecar() {
   if (fase !== 'parado' || !S.fila[0]) return;
   if (!pronto) { avisar('O YouTube ainda está carregando. Tente de novo em instantes.'); return; }
-  fase = 'cantando'; avisar(); fecharMic(); limparFita(); tocado = 0; leituras = [];
-  desenhar();
+  fase = 'cantando'; avisar(); fecharMic(); limparFita(); quadros = []; comecou = tocando; julgada = -9; palavra = null; parcialEm = performance.now();
+  montarGuia(); desenhar();
   const vez = S.fila[0];
   await abrirMic();
   if (fase !== 'cantando' || S.fila[0] !== vez) { fecharMic(); return; }
-  tocado = 0; desenhar();
-  if (!tocando) player.playVideo();
+  desenhar(); tocar(vez);
   try { trava = await navigator.wakeLock?.request('screen'); } catch {}
 }
-function parar() { fase = 'parado'; tocando = false; fecharMic(); limparFita(); trava?.release?.(); trava = null; desenhar(); }
+function tocar(vez) {
+  if (tocando) return;
+  const f = fase; player.playVideo(); clearTimeout(espera);
+  espera = setTimeout(() => { if (fase === f && S.fila[0] === vez && !comecou) falhou(vez.video, 'O vídeo não começou. Toque nele para tentar de novo ou escolha outra versão.'); }, 12000);
+}
+function parar() { clearTimeout(espera); fase = 'parado'; tocando = false; fecharMic(); limparFita(); trava?.release?.(); trava = null; desenhar(); }
 function encerrar() {
   if (fase !== 'cantando') return;
-  const tinhaMic = !!stream, p = tinhaMic ? Voz.pontuar(leituras, tocado) : null, x = S.fila.shift();
+  const tinhaMic = !!stream, p = tinhaMic ? Ritmo.avaliar(quadros, referencia(S.fila[0].video)) : null, x = S.fila.shift(), q = S.refs[x.video];
+  if (p?.off != null && q?.tipo === 'letra') { q.offs.push(+p.off.toFixed(2)); q.offs = q.offs.slice(-9); }
   player.stopVideo?.();
   if (p) S.placar.push({ nome: x.nome, titulo: x.titulo, nota: p.nota });
   salvar(); parar();
   $('rnome').textContent = x.nome; $('nota').textContent = p ? p.nota : '–';
   $('frase').textContent = !p ? (tinhaMic ? 'Ouvi pouca voz para dar uma nota.' : 'Sem microfone, sem nota desta vez.')
     : p.nota >= 90 ? 'Casa de pé!' : p.nota >= 75 ? 'Mandou muito bem.' : p.nota >= 55 ? 'Boa! Dá para arriscar outra.' : 'Valeu a coragem. A próxima sai melhor.';
-  $('partes').innerHTML = p ? [['Afinação', p.afinacao], ['Tom', p.tom], ['Firmeza', p.firmeza], ['Presença', p.presenca]].map(([n, v]) => `<div class="barra"><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b></div>`).join('') : '';
+  $('partes').innerHTML = p ? [['Entradas', p.entradas], ['Encaixe', p.encaixe], ['Ritmo', p.ritmo]].filter(l => l[1] != null).map(([n, v]) => `<div class="barra"><span>${n}</span><i><u style="width:${v}%"></u></i><b>${v}</b></div>`).join('') : '';
+  const seg = p && Math.abs(p.atraso || 0).toFixed(1).replace('.', ',');
+  $('detalhe').textContent = !p ? '' : p.entradas == null ? (q ? 'Não consegui encaixar a letra neste vídeo; a nota usou só o ritmo. Marque os tempos para avaliar as entradas.' : 'Nota só de ritmo: esta música não tem os tempos marcados.')
+    : p.off != null || Math.abs(p.atraso) < .25 ? '' : p.atraso > 0 ? `Você costuma entrar ${seg} s atrasado.` : `Você costuma entrar ${seg} s adiantado.`;
   $('seguir').textContent = S.fila[0] ? 'Chamar ' + S.fila[0].nome : 'Voltar ao palco';
   $('resultado').showModal();
 }
@@ -283,24 +412,33 @@ const erro = t => { $('erro').textContent = t || ''; $('erro').hidden = !t; };
 async function titulo(x) {
   try {
     const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + x.video));
-    const j = await r.json(); if (j.title) { x.titulo = j.title; salvar(); desenhar(); }
+    if (r.status === 401 || r.status === 403) { falhou(x.video, ERROS[101]); return; }
+    const j = await r.json(); if (j.title) { x.titulo = j.title; delete busca[x.video]; salvar(); desenhar(); }
   } catch {}
 }
 $('form').onsubmit = e => {
   e.preventDefault();
-  const nome = $('nome').value.trim(), video = Voz.idVideo($('link').value);
+  const nome = $('nome').value.trim(), video = Ritmo.idVideo($('link').value);
   if (!nome) { erro('Diga quem vai cantar.'); $('nome').focus(); return; }
   if (!video) { erro('Cole o link de um vídeo do YouTube.'); $('link').focus(); return; }
-  const x = { nome, video, titulo: $('busca').value.trim() || 'Vídeo do YouTube' };
+  const x = { nome, video, busca: $('busca').value.trim(), titulo: $('busca').value.trim() || 'Vídeo do YouTube' };
   S.fila.push(x); S.nome = ''; salvar(); erro(); avisar();
   $('nome').value = $('link').value = $('busca').value = ''; linkBusca(); desenhar(); titulo(x);
 };
+function trocarVideo(url) {
+  const v = Ritmo.idVideo(url), x = S.fila[0];
+  if (!v || !x) { $('motivo').textContent = 'Cole o link de um vídeo do YouTube.'; return; }
+  if (v === x.video) { $('motivo').textContent = 'Este é o mesmo vídeo que não tocou. Escolha outro.'; return; }
+  x.video = v; x.titulo = x.busca || 'Vídeo do YouTube'; $('novo').value = '';
+  avisar(); salvar(); desenhar(); titulo(x);
+}
+$('troca').onsubmit = e => { e.preventDefault(); trocarVideo($('novo').value); };
 const linkBusca = () => $('buscar').href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(($('busca').value.trim() + ' karaoke').trim());
 $('busca').oninput = linkBusca;
 $('busca').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $('buscar').click(); } };
 $('nome').value = S.nome; $('nome').oninput = () => { S.nome = $('nome').value; salvar(); };
 $('colar').onclick = async () => {
-  try { $('link').value = await navigator.clipboard.readText(); erro(Voz.idVideo($('link').value) ? '' : 'O que foi copiado não é um link do YouTube.'); }
+  try { $('link').value = await navigator.clipboard.readText(); erro(Ritmo.idVideo($('link').value) ? '' : 'O que foi copiado não é um link do YouTube.'); }
   catch { erro('Toque e segure no campo do link para colar.'); $('link').focus(); }
 };
 $('fila').onclick = e => {
@@ -314,10 +452,16 @@ $('limpar').onclick = () => {
   if (Date.now() - certeza > 4000) { certeza = Date.now(); $('limpar').textContent = 'Zerar mesmo?'; setTimeout(() => $('limpar').textContent = 'Zerar', 4000); return; }
   certeza = 0; S.placar = []; $('limpar').textContent = 'Zerar'; salvar(); desenhar();
 };
+$('marcar').onclick = marcar; $('salvarTempos').onclick = guardarTempos; $('cancelar').onclick = sairMarcacao;
+$('apagar').onclick = () => { const v = S.fila[0].video; delete S.refs[v]; busca[v] = 'nada'; salvar(); desenhar(); };
+$('segure').onpointerdown = e => { e.preventDefault(); try { $('segure').setPointerCapture(e.pointerId); } catch {} apertar(); };
+$('segure').onpointerup = $('segure').onpointercancel = soltar; $('segure').oncontextmenu = e => e.preventDefault();
+addEventListener('keydown', e => { if (fase === 'marcando' && e.code === 'Space') { e.preventDefault(); if (!e.repeat) apertar(); } });
+addEventListener('keyup', e => { if (fase === 'marcando' && e.code === 'Space') { e.preventDefault(); soltar(); } });
 $('cantar').onclick = comecar; $('encerrar').onclick = encerrar;
 $('pular').onclick = () => { S.fila.push(S.fila.shift()); avisar(); salvar(); desenhar(); };
 $('testar').onclick = async () => {
-  if (teste) { fecharMic(); limparFita(); } else { avisar(); tocado = 0; teste = await abrirMic(); }
+  if (teste) { fecharMic(); limparFita(); } else { avisar(); guia = []; palavra = null; teste = true; teste = await abrirMic(); }
   desenhar();
 };
 $('fones').checked = S.fones; $('fones').onchange = () => { S.fones = $('fones').checked; salvar(); };
@@ -325,9 +469,11 @@ $('sens').value = S.sens; $('sens').oninput = () => { S.sens = +$('sens').value;
 
 /* ---------- link vindo do botão Compartilhar do YouTube ---------- */
 function receber(url) {
-  const q = new URL(url).searchParams, v = ['url', 'text', 'title'].map(k => q.get(k)).find(s => s && Voz.idVideo((/https?:\S+/.exec(s) || [s])[0]));
+  const q = new URL(url).searchParams, v = ['url', 'text', 'title'].map(k => q.get(k)).find(s => s && Ritmo.idVideo((/https?:\S+/.exec(s) || [s])[0]));
   if (!v) return;
-  $('link').value = (/https?:\S+/.exec(v) || [v])[0]; erro();
+  const link = (/https?:\S+/.exec(v) || [v])[0];
+  if (S.fila[0] && falhas[S.fila[0].video] && fase === 'parado') { trocarVideo(link); scrollTo(0, 0); return; }
+  $('link').value = link; erro();
   $('form').scrollIntoView({ block: 'center' }); if (!$('nome').value) $('nome').focus();
 }
 const inicial = location.href;

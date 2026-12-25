@@ -21,11 +21,28 @@ e o microfone não funcionam.
    - Toque em Cantar e libere o microfone
 
 SOBRE A NOTA
-   O YouTube não fornece a melodia da música. A nota mede se a voz acerta notas
-   musicais, fica no tom, é firme e aparece ao longo da música. Ela não confirma
-   se aquela era a nota certa da canção.
+   A nota avalia só o tempo. Desafinar não tira ponto.
+   - Entradas: você começa cada frase na hora certa?
+   - Encaixe: canta nos trechos certos e para nos outros? (só com tempos
+     marcados à mão)
+   - Ritmo: as sílabas seguem um pulso constante?
+
+   O YouTube não informa quando se deve cantar. O app consegue isso de dois jeitos:
+   1. Sozinho: procura a letra sincronizada no lrclib.net, um serviço gratuito,
+      enviando o título da música. Guarda só os tempos, não a letra. Como o vídeo
+      pode começar antes ou depois da gravação original, o app ajusta a posição
+      pela própria voz de quem canta. Por isso, até a terceira apresentação da
+      música, quem atrasa sempre o mesmo tanto não perde ponto.
+   2. À mão, mais preciso: toque em "Marcar tempos" e segure o botão enquanto a
+      letra acende no vídeo. Basta uma vez por vídeo.
+   Sem nenhum dos dois, a nota usa só o ritmo.
+
    Com caixa de som, o microfone também ouve a música. Fones com fio dão uma
-   nota mais justa.
+   nota mais justa. Evite Bluetooth, que atrasa o som.
+
+ATUALIZANDO DA VERSÃO ANTERIOR
+   Troque o index.html e o manifest.webmanifest, envie o ritmo.js e apague o
+   pitch.js. A fila continua; o placar antigo, de afinação, é zerado.
 
    Alguns vídeos não podem ser tocados fora do YouTube. Nesse caso o app avisa;
    escolha outra versão.

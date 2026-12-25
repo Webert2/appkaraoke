@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Videokê",
   "short_name": "Videokê",
-  "description": "Karaokê com vídeos do YouTube, fila de cantores e nota pela afinação.",
+  "description": "Karaokê com vídeos do YouTube, fila de cantores e nota pelo ritmo e pelo tempo.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
